@@ -28,7 +28,7 @@ const Auth = ({ onAuthSuccess }) => {
       if (import.meta.env.VITE_FIREBASE_API_KEY === 'dummy_key') {
         setTimeout(() => {
           onAuthSuccess({ 
-            displayName: isLogin ? 'Demo Farmer' : displayName || 'New Farmer',
+            displayName: isLogin ? 'Farmer' : displayName || 'New Farmer',
             email: email,
             uid: 'mock-user-123'
           });
