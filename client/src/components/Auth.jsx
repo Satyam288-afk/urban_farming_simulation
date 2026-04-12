@@ -24,8 +24,8 @@ const Auth = ({ onAuthSuccess }) => {
     setError('');
 
     try {
-      // Mock login for development
-      if (import.meta.env.VITE_FIREBASE_API_KEY === 'dummy_key') {
+      // Mock login for development and staging
+      if (!import.meta.env.VITE_FIREBASE_API_KEY || import.meta.env.VITE_FIREBASE_API_KEY === 'dummy_key') {
         setTimeout(() => {
           onAuthSuccess({ 
             displayName: isLogin ? 'Farmer' : displayName || 'New Farmer',
@@ -52,8 +52,8 @@ const Auth = ({ onAuthSuccess }) => {
   };
 
   const handleGoogleSignIn = async () => {
-    // Mock login for development
-    if (import.meta.env.VITE_FIREBASE_API_KEY === 'dummy_key') {
+    // Mock login for development and staging
+    if (!import.meta.env.VITE_FIREBASE_API_KEY || import.meta.env.VITE_FIREBASE_API_KEY === 'dummy_key') {
       onAuthSuccess({ 
         displayName: 'Google Farmer',
         email: 'google@example.com',
