@@ -17,6 +17,12 @@ app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', message: 'UrbanFarm AI Backend is running' });
 });
 
+// All Crops Route
+app.get('/api/crops', (req, res) => {
+  const crops = require('./data/crops');
+  res.json({ crops });
+});
+
 // ML-Powered Crop Recommendations Route
 app.post('/api/recommendations', (req, res) => {
   const { temperature, humidity, spaceType, season } = req.body;

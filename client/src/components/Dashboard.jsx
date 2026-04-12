@@ -5,9 +5,66 @@ import CropCard from './CropCard';
 import SimulationModal from './SimulationModal';
 import { useLocation } from '../hooks/useLocation';
 import { useWeather } from '../hooks/useWeather';
-import { Sprout, LayoutDashboard, Heart, Settings, LogOut, ChevronRight, AlertCircle, X } from 'lucide-react';
+import { Sprout, LayoutDashboard, Heart, Settings, LogOut, ChevronRight, AlertCircle, X, User, Users, MapPin, Handshake } from 'lucide-react';
 import axios from 'axios';
 import { motion, AnimatePresence } from 'framer-motion';
+
+const farmingTipsData = [
+  {
+    title: "Apply organic mulch to retain moisture.",
+    content: "Mulching helps regulate soil temperature and prevents rapid water evaporation, which is especially crucial for balcony pots exposed to direct sunlight and wind. Use straw, wood chips, or dried leaves."
+  },
+  {
+    title: "Water plants early in the morning.",
+    content: "Watering in the morning gives moisture time to soak deep into the soil before the afternoon sun causes rapid evaporation, avoiding fungal diseases that thrive overnight in wet, cool conditions."
+  },
+  {
+    title: "Check under leaves for early pests.",
+    content: "Aphids and spider mites love to hide on the underside of plant leaves where they are shielded from the sun. A quick daily visual check allows you to catch infestations before they spread through your garden."
+  },
+  {
+    title: "Companion planting deters pests.",
+    content: "Planting basil near tomatoes or marigolds near your leafy greens can naturally repel common insects without the need for harsh chemical pesticides, while also attracting valuable pollinators."
+  },
+  {
+    title: "Ensure adequate pot drainage.",
+    content: "Urban pots without proper drainage holes will accumulate water at the bottom, which quickly leads to root rot. Always ensure holes are clear so excess water can escape."
+  },
+  {
+    title: "Use neem oil as a gentle pesticide.",
+    content: "When pests do appear, neem oil is a fantastic organic solution that acts as a repellent and disrupts insect life cycles without harming beneficial insects like bees and ladybugs."
+  }
+];
+
+const mockNeighbors = [
+  {
+    id: 'n1',
+    name: 'Vicky Sharma',
+    avatar: 'https://ui-avatars.com/api/?name=Vicky+Sharma&background=10b981&color=fff',
+    distance: '0.8 miles',
+    bio: 'Balcony gardener obsessed with herbs.',
+    have: ['mint', 'lettuce'],
+    want: ['tomato']
+  },
+  {
+    id: 'n2',
+    name: 'Satyam Kumar',
+    avatar: 'https://ui-avatars.com/api/?name=Satyam+Kumar&background=3b82f6&color=fff',
+    distance: '1.2 miles',
+    bio: 'Rooftop farmer expanding to root vegetables.',
+    have: ['zucchini', 'radish'],
+    want: ['spinach']
+  },
+  {
+    id: 'n3',
+    name: 'Raj Patel',
+    avatar: 'https://ui-avatars.com/api/?name=Raj+Patel&background=f59e0b&color=fff',
+    distance: '2.5 miles',
+    bio: 'First year growing, testing out strawberries!',
+    have: ['strawberry'],
+    want: ['basil', 'mint']
+  }
+];
 
 const Dashboard = ({ user, onLogout }) => {
   const { location, loading: locLoading, error: locError } = useLocation();
@@ -17,27 +74,53 @@ const Dashboard = ({ user, onLogout }) => {
   );
 
   const [recommendations, setRecommendations] = useState([]);
+  const [allCrops, setAllCrops] = useState([]);
+  const [savedCrops, setSavedCrops] = useState([]);
   const [selectedCrop, setSelectedCrop] = useState(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [activeTab, setActiveTab] = useState('explore');
   const [currentTipIndex, setCurrentTipIndex] = useState(0);
   const [activeSimulations, setActiveSimulations] = useState([]);
   const [isAddSimulDropdownOpen, setIsAddSimulDropdownOpen] = useState(false);
+  const [isTipExpanded, setIsTipExpanded] = useState(false);
 
-  const farmingTips = [
-    "Apply organic mulch to retain moisture.",
-    "Water plants early in the morning.",
-    "Check under leaves for early signs of pests.",
-    "Companion planting can naturally deter pests.",
-    "Ensure your pots have adequate drainage.",
-    "Use neem oil as a gentle, natural pesticide."
-  ];
+  // Trade States
+  const [activeTradeNeighbor, setActiveTradeNeighbor] = useState(null);
+  const [selectedTradeCrop, setSelectedTradeCrop] = useState(null);
+  const [tradeSentTo, setTradeSentTo] = useState(null);
+
+  const [farmerProfile, setFarmerProfile] = useState(() => {
+    const saved = localStorage.getItem(`urbanfarm_profile_${user?.uid || 'default'}`);
+    return saved ? JSON.parse(saved) : {
+      displayName: user?.displayName || 'Farmer',
+      farmName: "My Urban Oasis",
+      spaceType: 'balcony',
+      sunlightHours: 6,
+      experienceLevel: 'Beginner'
+    };
+  });
+
+  useEffect(() => {
+    localStorage.setItem(`urbanfarm_profile_${user?.uid || 'default'}`, JSON.stringify(farmerProfile));
+  }, [farmerProfile, user]);
 
   useEffect(() => {
     const tipInterval = setInterval(() => {
-      setCurrentTipIndex((prev) => (prev + 1) % farmingTips.length);
+      setCurrentTipIndex((prev) => (prev + 1) % farmingTipsData.length);
     }, 6000);
     return () => clearInterval(tipInterval);
+  }, []);
+
+  useEffect(() => {
+    const fetchAllCrops = async () => {
+      try {
+        const response = await axios.get('http://localhost:5001/api/crops');
+        setAllCrops(response.data.crops);
+      } catch (err) {
+        console.error('Failed to fetch all crops', err);
+      }
+    };
+    fetchAllCrops();
   }, []);
 
   useEffect(() => {
@@ -47,8 +130,8 @@ const Dashboard = ({ user, onLogout }) => {
           const response = await axios.post('http://localhost:5001/api/recommendations', {
             temperature: weather.temp,
             humidity: weather.humidity,
-            spaceType: 'rooftop', // Default or user-selected
-            season: 'summer'      // Calculated or user-selected
+            spaceType: farmerProfile.spaceType,
+            season: 'summer'
           });
           setRecommendations(response.data.recommendations);
           setActiveSimulations(response.data.recommendations.slice(0, 2));
@@ -63,6 +146,18 @@ const Dashboard = ({ user, onLogout }) => {
   const handleSimulate = (crop) => {
     setSelectedCrop(crop);
     setIsModalOpen(true);
+  };
+
+  const handleSaveCrop = (crop) => {
+    if (!savedCrops.find(c => c.id === crop.id)) {
+      setSavedCrops([...savedCrops, crop]);
+    } else {
+      setSavedCrops(savedCrops.filter(c => c.id !== crop.id));
+    }
+  };
+
+  const handleRemoveSavedCrop = (cropId) => {
+    setSavedCrops(savedCrops.filter(c => c.id !== cropId));
   };
 
   return (
@@ -96,9 +191,22 @@ const Dashboard = ({ user, onLogout }) => {
           >
             <Sprout size={20} /> Simulations
           </button>
+          <button 
+            onClick={() => setActiveTab('community')}
+            className={`flex items-center gap-3 px-4 py-3 rounded-2xl font-bold transition-all ${
+              activeTab === 'community' ? 'bg-white shadow-sm text-nature-600' : 'text-gray-500 hover:bg-white/50'
+            }`}
+          >
+            <Users size={20} /> Community
+          </button>
           <div className="mt-auto pt-8 flex flex-col gap-2">
-            <button className="flex items-center gap-3 px-4 py-3 rounded-2xl font-bold text-gray-500 hover:bg-white/50 transition-all">
-              <Settings size={20} /> Settings
+            <button 
+              onClick={() => setActiveTab('profile')}
+              className={`flex items-center gap-3 px-4 py-3 rounded-2xl font-bold transition-all ${
+                activeTab === 'profile' ? 'bg-white shadow-sm text-nature-600' : 'text-gray-500 hover:bg-white/50'
+              }`}
+            >
+              <User size={20} /> Farmer Profile
             </button>
             <button 
               onClick={onLogout}
@@ -142,11 +250,14 @@ const Dashboard = ({ user, onLogout }) => {
                           transition={{ duration: 0.4 }}
                           className="text-2xl font-bold leading-tight absolute inset-0 pt-2"
                         >
-                          {farmingTips[currentTipIndex]}
+                          {farmingTipsData[currentTipIndex].title}
                         </motion.h3>
                       </AnimatePresence>
                     </div>
-                    <button className="flex items-center gap-2 text-sm font-bold bg-white/20 backdrop-blur-md px-5 py-2.5 rounded-xl hover:bg-white/30 transition-all w-max mt-auto">
+                    <button 
+                      onClick={() => setIsTipExpanded(true)}
+                      className="flex items-center gap-2 text-sm font-bold bg-white/20 backdrop-blur-md px-5 py-2.5 rounded-xl hover:bg-white/30 transition-all w-max mt-auto"
+                    >
                       Read more <ChevronRight size={16} />
                     </button>
                   </div>
@@ -191,7 +302,9 @@ const Dashboard = ({ user, onLogout }) => {
                         <CropCard 
                           key={crop.id} 
                           crop={crop} 
-                          onSimulate={handleSimulate} 
+                          onSimulate={handleSimulate}
+                          onSave={() => handleSaveCrop(crop)}
+                          isSaved={savedCrops.some(c => c.id === crop.id)}
                         />
                       </motion.div>
                     ))
@@ -216,12 +329,18 @@ const Dashboard = ({ user, onLogout }) => {
                 </p>
               </header>
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-8">
-                {recommendations.slice(0, 2).map((crop) => (
-                  <CropCard key={`saved-${crop.id}`} crop={crop} onSimulate={handleSimulate} variant="saved" />
+                {savedCrops.map((crop) => (
+                  <CropCard 
+                    key={`saved-${crop.id}`} 
+                    crop={crop} 
+                    onSimulate={handleSimulate} 
+                    variant="saved" 
+                    onRemove={() => handleRemoveSavedCrop(crop.id)}
+                  />
                 ))}
-                {recommendations.length === 0 && (
+                {savedCrops.length === 0 && (
                   <div className="col-span-full py-12 text-center bg-gray-100 border-2 border-dashed border-gray-200 rounded-3xl">
-                    <p className="text-gray-400 font-bold">You haven't saved any crops yet.</p>
+                    <p className="text-gray-400 font-bold">You haven't saved any crops yet. Explore recommendations to add some!</p>
                   </div>
                 )}
               </div>
@@ -276,7 +395,7 @@ const Dashboard = ({ user, onLogout }) => {
                      <div className="absolute top-[100%] mt-4 w-64 bg-white rounded-3xl shadow-2xl border border-gray-100 p-3 z-[100]">
                          <p className="text-xs font-black uppercase text-gray-400 mb-2 text-left pl-2 tracking-widest">Available Crops</p>
                          <div className="max-h-[250px] overflow-y-auto pr-1">
-                           {recommendations.filter(r => !activeSimulations.find(a => a.id === r.id)).map(r => (
+                           {allCrops.filter(r => !activeSimulations.find(a => a.id === r.id)).map(r => (
                                <button 
                                  key={r.id} 
                                  onClick={(e) => { 
@@ -297,8 +416,309 @@ const Dashboard = ({ user, onLogout }) => {
               </div>
             </div>
           )}
+
+          {activeTab === 'profile' && (
+            <div className="animate-fade-in space-y-8">
+              <header className="mb-10">
+                <h1 className="text-4xl font-black text-gray-900 tracking-tight mb-3 flex items-center gap-3">
+                  Farmer Profile <User className="text-nature-600" />
+                </h1>
+                <p className="text-gray-500 font-medium text-lg max-w-xl">
+                  Customize your environment to get the most accurate AI crop recommendations.
+                </p>
+              </header>
+
+              <div className="grid md:grid-cols-3 gap-8">
+                {/* Stats & Identity */}
+                <div className="space-y-6">
+                  <div className="bg-white rounded-[2rem] p-8 shadow-sm border border-gray-100 flex flex-col items-center text-center relative overflow-hidden">
+                    <div className="absolute top-0 inset-x-0 h-32 nature-gradient"></div>
+                    <div className="relative mt-8 w-24 h-24 bg-white rounded-full p-2 shadow-xl flex items-center justify-center z-10 w-max h-max">
+                      <div className="w-20 h-20 bg-nature-50 rounded-full flex items-center justify-center text-nature-600">
+                        <User size={40} />
+                      </div>
+                    </div>
+                    <h2 className="mt-4 text-2xl font-black text-gray-900">{farmerProfile.displayName}</h2>
+                    <p className="text-gray-500 font-bold mb-6">{farmerProfile.farmName}</p>
+                    <div className="w-full grid grid-cols-2 gap-4 border-t border-gray-50 pt-6">
+                      <div>
+                        <p className="text-3xl font-black text-nature-600">{savedCrops.length}</p>
+                        <p className="text-xs font-bold text-gray-400 uppercase tracking-wider mt-1">Crops</p>
+                      </div>
+                      <div>
+                        <p className="text-3xl font-black text-blue-500">{activeSimulations.length}</p>
+                        <p className="text-xs font-bold text-gray-400 uppercase tracking-wider mt-1">Simulations</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Forms */}
+                <div className="md:col-span-2 space-y-6">
+                  <div className="bg-white rounded-[2rem] p-8 shadow-sm border border-gray-100">
+                    <h3 className="text-xl font-extrabold text-gray-900 mb-6">Personal Details</h3>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      <div className="space-y-2">
+                        <label className="text-sm font-bold text-gray-700">Display Name</label>
+                        <input 
+                          type="text" 
+                          value={farmerProfile.displayName}
+                          onChange={(e) => setFarmerProfile({...farmerProfile, displayName: e.target.value})}
+                          className="w-full px-4 py-3 bg-gray-50 border border-gray-100 rounded-xl focus:ring-2 focus:ring-nature-500 focus:bg-white transition-all font-medium text-gray-900 outline-none"
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <label className="text-sm font-bold text-gray-700">Farm Name</label>
+                        <input 
+                          type="text" 
+                          value={farmerProfile.farmName}
+                          onChange={(e) => setFarmerProfile({...farmerProfile, farmName: e.target.value})}
+                          className="w-full px-4 py-3 bg-gray-50 border border-gray-100 rounded-xl focus:ring-2 focus:ring-nature-500 focus:bg-white transition-all font-medium text-gray-900 outline-none"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="bg-white rounded-[2rem] p-8 shadow-sm border border-gray-100">
+                    <h3 className="text-xl font-extrabold text-gray-900 mb-6 flex items-center gap-2">
+                      <Sprout size={20} className="text-nature-600" /> Environment Configuration
+                    </h3>
+                    <div className="space-y-6">
+                      <div className="space-y-2">
+                         <label className="text-sm font-bold text-gray-700">Available Space Type</label>
+                         <select 
+                            value={farmerProfile.spaceType}
+                            onChange={(e) => setFarmerProfile({...farmerProfile, spaceType: e.target.value})}
+                            className="w-full px-4 py-3 bg-gray-50 border border-gray-100 rounded-xl focus:ring-2 focus:ring-nature-500 focus:bg-white transition-all font-medium text-gray-900 outline-none cursor-pointer"
+                         >
+                            <option value="balcony">Balcony</option>
+                            <option value="rooftop">Rooftop</option>
+                            <option value="garden">Backyard Garden</option>
+                            <option value="windowsill">Windowsill</option>
+                         </select>
+                         <p className="text-xs text-gray-500 font-medium">Affects the types of plants recommended for you based on typical space limitations.</p>
+                      </div>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div className="space-y-2">
+                          <label className="text-sm font-bold text-gray-700">Experience Level</label>
+                          <select 
+                              value={farmerProfile.experienceLevel}
+                              onChange={(e) => setFarmerProfile({...farmerProfile, experienceLevel: e.target.value})}
+                              className="w-full px-4 py-3 bg-gray-50 border border-gray-100 rounded-xl focus:ring-2 focus:ring-nature-500 focus:bg-white transition-all font-medium text-gray-900 outline-none cursor-pointer"
+                           >
+                              <option value="Beginner">Beginner</option>
+                              <option value="Intermediate">Intermediate</option>
+                              <option value="Expert">Expert</option>
+                           </select>
+                        </div>
+                        <div className="space-y-2">
+                          <label className="text-sm font-bold text-gray-700">Est. Daily Sunlight (Hours)</label>
+                          <input 
+                            type="number" 
+                            min="0" max="24"
+                            value={farmerProfile.sunlightHours}
+                            onChange={(e) => setFarmerProfile({...farmerProfile, sunlightHours: Number(e.target.value)})}
+                            className="w-full px-4 py-3 bg-gray-50 border border-gray-100 rounded-xl focus:ring-2 focus:ring-nature-500 focus:bg-white transition-all font-medium text-gray-900 outline-none"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'community' && (
+            <div className="animate-fade-in space-y-8">
+              <header className="mb-10">
+                <h1 className="text-4xl font-black text-gray-900 tracking-tight mb-3 flex items-center gap-3">
+                  Crop Swap <Handshake className="text-nature-600" />
+                </h1>
+                <p className="text-gray-500 font-medium text-lg max-w-xl">
+                  Connect with nearby urban farmers to trade your excess harvests.
+                </p>
+              </header>
+
+              {/* Map Placeholder */}
+              <div className="w-full h-48 bg-nature-50 rounded-[2rem] border-2 border-dashed border-nature-200 flex flex-col items-center justify-center relative overflow-hidden group">
+                <MapPin size={32} className="text-nature-600 mb-3 drop-shadow-xl rounded-full" />
+                <p className="text-nature-800 font-extrabold text-lg">Searching 5-mile radius...</p>
+                <p className="text-nature-600 text-sm font-medium">Found {mockNeighbors.length} active farmers near you</p>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-8">
+                {mockNeighbors.map(neighbor => (
+                  <div key={neighbor.id} className="bg-white rounded-[2rem] p-6 shadow-sm border border-gray-100 flex flex-col hover:shadow-xl hover:-translate-y-1 transition-all duration-300 relative">
+                    <div className="flex items-center gap-4 mb-4">
+                      <img src={neighbor.avatar} alt={neighbor.name} className="w-16 h-16 rounded-full object-cover border-2 border-nature-100 p-0.5" />
+                      <div>
+                        <h3 className="font-extrabold text-lg text-gray-900">{neighbor.name}</h3>
+                        <p className="text-xs font-bold text-nature-600 flex items-center gap-1"><MapPin size={12}/> {neighbor.distance}</p>
+                      </div>
+                    </div>
+                    <p className="text-sm text-gray-500 mb-6 flex-1 italic">"{neighbor.bio}"</p>
+                    
+                    <div className="space-y-4 mb-6 pt-4 border-t border-gray-50">
+                      <div>
+                        <p className="text-xs uppercase font-extrabold text-gray-400 tracking-wider mb-2">They Have Excess</p>
+                        <div className="flex flex-wrap gap-2">
+                          {neighbor.have.map(cropId => {
+                            const crop = allCrops.find(c => c.id === cropId);
+                            return crop ? (
+                              <span key={`have-${cropId}`} className="px-3 py-1 bg-nature-50 text-nature-700 rounded-full text-xs font-bold flex items-center gap-2">
+                                <img src={crop.image} className="w-4 h-4 rounded-full object-cover" />
+                                {crop.name}
+                              </span>
+                            ) : null;
+                          })}
+                        </div>
+                      </div>
+                      <div>
+                        <p className="text-xs uppercase font-extrabold text-gray-400 tracking-wider mb-2">They Are Looking For</p>
+                        <div className="flex flex-wrap gap-2">
+                          {neighbor.want.map(cropId => {
+                            const crop = allCrops.find(c => c.id === cropId);
+                            const iHaveThis = savedCrops.some(saved => saved.id === cropId);
+                            return crop ? (
+                              <span key={`want-${cropId}`} className={`px-3 py-1 rounded-full text-xs font-bold flex items-center gap-2 ${iHaveThis ? 'bg-amber-100 text-amber-800 ring-2 ring-amber-400 shadow-sm' : 'bg-gray-100 text-gray-600'}`}>
+                                <img src={crop.image} className="w-4 h-4 rounded-full object-cover" />
+                                {crop.name} {iHaveThis && '✨ Match!'}
+                              </span>
+                            ) : null;
+                          })}
+                        </div>
+                      </div>
+                    </div>
+
+                    {tradeSentTo === neighbor.id ? (
+                      <button disabled className="w-full py-3 bg-nature-50 text-nature-600 rounded-xl font-bold flex items-center justify-center gap-2">
+                         Trade Request Sent!
+                      </button>
+                    ) : (
+                      <button 
+                        onClick={() => setActiveTradeNeighbor(neighbor)}
+                        className="w-full py-3 bg-gray-900 text-white rounded-xl font-bold flex items-center justify-center gap-2 hover:bg-nature-600 transition-colors"
+                      >
+                         <Handshake size={16} /> Propose Swap
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       </main>
+
+      {/* Tip Expanded Modal */}
+      <AnimatePresence>
+        {isTipExpanded && (
+          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+            <motion.div 
+              initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} 
+              className="absolute inset-0 bg-black/40 backdrop-blur-sm" 
+              onClick={() => setIsTipExpanded(false)} 
+            />
+            <motion.div 
+              initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }}
+              className="bg-white rounded-[2rem] p-8 max-w-lg w-full relative z-10 shadow-2xl"
+            >
+              <button 
+                onClick={() => setIsTipExpanded(false)}
+                className="absolute top-4 right-4 p-2 text-gray-400 hover:text-gray-900 hover:bg-gray-100 rounded-full transition-colors"
+                >
+                <X size={20} />
+              </button>
+              <div className="w-12 h-12 bg-nature-100 text-nature-600 rounded-full flex items-center justify-center mb-6">
+                <Sprout size={24} />
+              </div>
+              <h2 className="text-3xl font-black text-gray-900 mb-4 tracking-tight leading-tight">{farmingTipsData[currentTipIndex].title}</h2>
+              <p className="text-lg text-gray-600 leading-relaxed font-medium">
+                {farmingTipsData[currentTipIndex].content}
+              </p>
+              <button 
+                onClick={() => setIsTipExpanded(false)}
+                className="mt-8 w-full py-4 bg-gray-900 text-white rounded-xl font-bold hover:bg-black transition-colors"
+              >
+                Close tip
+              </button>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* Trade Expansion Modal */}
+      <AnimatePresence>
+        {activeTradeNeighbor && (
+          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+            <motion.div 
+              initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} 
+              className="absolute inset-0 bg-black/40 backdrop-blur-sm" 
+              onClick={() => setActiveTradeNeighbor(null)} 
+            />
+            <motion.div 
+              initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }}
+              className="bg-white rounded-[2rem] p-8 max-w-lg w-full relative z-10 shadow-2xl"
+            >
+              <button 
+                onClick={() => setActiveTradeNeighbor(null)}
+                className="absolute top-4 right-4 p-2 text-gray-400 hover:text-gray-900 bg-gray-50 hover:bg-gray-100 rounded-full transition-colors"
+              >
+                <X size={20} />
+              </button>
+
+              <div className="text-center mb-8">
+                <div className="flex items-center justify-center gap-4 mb-4">
+                  <div className="w-16 h-16 rounded-full border-4 border-white shadow-lg z-10 bg-nature-500 text-white flex items-center justify-center font-bold text-xl">
+                     You
+                  </div>
+                  <Handshake size={32} className="text-gray-300" />
+                  <img src={activeTradeNeighbor.avatar} className="w-16 h-16 rounded-full border-4 border-white shadow-lg z-10 object-cover" />
+                </div>
+                <h2 className="text-2xl font-black text-gray-900">Trade with {activeTradeNeighbor.name.split(' ')[0]}</h2>
+                <p className="text-gray-500 font-medium">Select one of your saved crops to offer in exchange.</p>
+              </div>
+
+              <div className="space-y-4 mb-8">
+                <p className="text-xs uppercase font-extrabold text-gray-400 tracking-wider">Offer from your inventory</p>
+                {savedCrops.length > 0 ? (
+                  <div className="grid grid-cols-2 gap-3">
+                    {savedCrops.map(crop => (
+                      <button 
+                        key={`offer-${crop.id}`}
+                        onClick={() => setSelectedTradeCrop(crop.id)}
+                        className={`p-3 rounded-xl border-2 flex items-center gap-3 transition-all ${
+                          selectedTradeCrop === crop.id ? 'border-nature-500 bg-nature-50' : 'border-gray-100 hover:border-gray-200'
+                        }`}
+                      >
+                        <img src={crop.image} className="w-8 h-8 rounded-full object-cover" />
+                        <span className="font-bold text-sm text-gray-900 truncate">{crop.name}</span>
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="p-4 bg-amber-50 text-amber-800 rounded-xl text-sm font-bold border border-amber-200">
+                    You don't have any saved crops to trade yet! Add some from the Explore tab.
+                  </div>
+                )}
+              </div>
+
+              <button 
+                disabled={!selectedTradeCrop}
+                onClick={() => {
+                  setTradeSentTo(activeTradeNeighbor.id);
+                  setActiveTradeNeighbor(null);
+                  setSelectedTradeCrop(null);
+                }}
+                className="w-full py-4 bg-nature-600 text-white rounded-xl font-bold flex items-center justify-center gap-2 hover:bg-nature-700 transition-colors disabled:opacity-50 disabled:bg-gray-300"
+              >
+                Send Offer
+              </button>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
 
       {selectedCrop && (
         <SimulationModal 

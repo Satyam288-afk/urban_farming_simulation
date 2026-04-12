@@ -1,8 +1,8 @@
 import React from 'react';
-import { Play, Droplets, Sun, Calendar, Info, FileDown, Activity } from 'lucide-react';
+import { Play, Droplets, Sun, Calendar, Info, FileDown, Activity, Heart, Trash2 } from 'lucide-react';
 import { motion } from 'framer-motion';
 
-const CropCard = ({ crop, onSimulate, variant = 'explore' }) => {
+const CropCard = ({ crop, onSimulate, variant = 'explore', onSave, isSaved, onRemove }) => {
   // Generate stable mock stats based on crop ID length for visual consistency
   const mockHealth = 85 + (crop.name.length % 10);
   const mockMoisture = 55 + (crop.name.length % 20);
@@ -64,6 +64,24 @@ Report generated on: ${new Date().toLocaleString()}
             }`}>
               {crop.difficulty}
             </span>
+          )}
+        </div>
+        <div className="absolute top-4 right-4 flex flex-col gap-2">
+          {variant === 'explore' && (
+            <button 
+              onClick={(e) => { e.stopPropagation(); onSave && onSave(); }}
+              className={`w-10 h-10 backdrop-blur rounded-full flex items-center justify-center shadow-md transition-colors ${isSaved ? 'bg-red-50 text-red-500' : 'bg-white/90 text-gray-700 hover:text-red-500'}`}
+            >
+              <Heart size={18} fill={isSaved ? "currentColor" : "none"} />
+            </button>
+          )}
+          {variant === 'saved' && (
+            <button 
+              onClick={(e) => { e.stopPropagation(); onRemove && onRemove(); }}
+              className="w-10 h-10 bg-white/90 backdrop-blur rounded-full flex items-center justify-center text-gray-700 shadow-md hover:text-red-500 hover:bg-white transition-colors"
+            >
+              <Trash2 size={18} />
+            </button>
           )}
         </div>
         <button className="absolute bottom-4 right-4 w-10 h-10 bg-white/90 backdrop-blur rounded-full flex items-center justify-center text-gray-700 shadow-md hover:bg-white transition-colors">

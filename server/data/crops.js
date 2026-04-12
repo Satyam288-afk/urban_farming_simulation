@@ -29,7 +29,7 @@ const crops = [
     waterNeeds: 'Medium',
     sunlight: '4-6 hours',
     baseYield: 1.2,
-    image: 'https://images.unsplash.com/photo-1622206141525-577f18972e55?q=80&w=400&h=400&auto=format&fit=crop'
+    image: '/images/lettuce.png'
   },
   {
     id: 'chili',
@@ -45,7 +45,7 @@ const crops = [
     waterNeeds: 'Medium',
     sunlight: '6-8 hours',
     baseYield: 3.5,
-    image: 'https://images.unsplash.com/photo-1588253578500-1c39ea74620f?q=80&w=400&h=400&auto=format&fit=crop'
+    image: '/images/chili.png'
   },
   {
     id: 'spinach',
@@ -61,7 +61,7 @@ const crops = [
     waterNeeds: 'High',
     sunlight: '4-6 hours',
     baseYield: 0.8,
-    image: 'https://images.unsplash.com/photo-1523456762214-554477c99276?q=80&w=400&h=400&auto=format&fit=crop'
+    image: '/images/spinach.png'
   },
   {
     id: 'mint',
@@ -77,7 +77,7 @@ const crops = [
     waterNeeds: 'High',
     sunlight: 'Indirect/4 hours',
     baseYield: 0.5,
-    image: 'https://images.unsplash.com/photo-1603513492128-ba7bc9b3e143?q=80&w=400&h=400&auto=format&fit=crop'
+    image: '/images/mint.png'
   },
   {
     id: 'basil',
@@ -93,7 +93,7 @@ const crops = [
     waterNeeds: 'Medium',
     sunlight: '6-8 hours',
     baseYield: 0.4,
-    image: 'https://images.unsplash.com/photo-1618376168163-cc51241dfb0c?q=80&w=400&h=400&auto=format&fit=crop'
+    image: '/images/basil.png'
   },
   {
     id: 'strawberry',
@@ -109,7 +109,7 @@ const crops = [
     waterNeeds: 'Medium',
     sunlight: '6-8 hours',
     baseYield: 1.5,
-    image: 'https://images.unsplash.com/photo-1518110924976-b333857e4e1a?q=80&w=400&h=400&auto=format&fit=crop'
+    image: '/images/strawberry.png'
   },
   {
     id: 'carrot',
@@ -173,7 +173,7 @@ const crops = [
     waterNeeds: 'Medium',
     sunlight: '4-6 hours',
     baseYield: 1.0,
-    image: 'https://images.unsplash.com/photo-1662991039860-afcb864b5847?q=80&w=400&h=400&auto=format&fit=crop'
+    image: '/images/radish.png'
   }
 ];
 
