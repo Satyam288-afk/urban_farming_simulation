@@ -24,51 +24,38 @@ const Auth = ({ onAuthSuccess }) => {
     setError('');
 
     try {
-      // Mock login for development and staging
-      if (!import.meta.env.VITE_FIREBASE_API_KEY || import.meta.env.VITE_FIREBASE_API_KEY === 'dummy_key') {
-        setTimeout(() => {
+      setTimeout(() => {
+        if (isLogin) {
+          if (email === 'admin@gmail.com' && password === 'admin123') {
+            onAuthSuccess({ 
+              displayName: 'Admin Farmer',
+              email: email,
+              uid: 'admin-user-123'
+            });
+          } else {
+            setError('Invalid credentials. Please use admin@gmail.com and admin123');
+          }
+        } else {
           onAuthSuccess({ 
-            displayName: isLogin ? 'Farmer' : displayName || 'New Farmer',
+            displayName: displayName || 'New Farmer',
             email: email,
-            uid: 'mock-user-123'
+            uid: `user-${Date.now()}`
           });
-          setLoading(false);
-        }, 800);
-        return;
-      }
-
-      if (isLogin) {
-        await signInWithEmailAndPassword(auth, email, password);
-      } else {
-        const userCredential = await createUserWithEmailAndPassword(auth, email, password);
-        await updateProfile(userCredential.user, { displayName });
-      }
-      onAuthSuccess();
+        }
+        setLoading(false);
+      }, 800);
     } catch (err) {
       setError(err.message);
-    } finally {
       setLoading(false);
     }
   };
 
   const handleGoogleSignIn = async () => {
-    // Mock login for development and staging
-    if (!import.meta.env.VITE_FIREBASE_API_KEY || import.meta.env.VITE_FIREBASE_API_KEY === 'dummy_key') {
-      onAuthSuccess({ 
-        displayName: 'Google Farmer',
-        email: 'google@example.com',
-        uid: 'mock-google-123'
-      });
-      return;
-    }
-
-    const provider = new GoogleAuthProvider();
-    try {
-      await signInWithPopup(auth, provider);
-      onAuthSuccess();
-    } catch (err) {
-      setError(err.message);
-    }
+    onAuthSuccess({ 
+      displayName: 'Google Farmer',
+      email: 'google@example.com',
+      uid: 'mock-google-123'
+    });
   };
 
   return (

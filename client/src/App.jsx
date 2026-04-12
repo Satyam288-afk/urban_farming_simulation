@@ -1,6 +1,5 @@
+// By-passing Firebase completely for the robust demo.
 import React, { useState, useEffect } from 'react';
-import { auth } from './lib/firebase';
-import { onAuthStateChanged, signOut } from 'firebase/auth';
 import Auth from './components/Auth';
 import Dashboard from './components/Dashboard';
 import { Leaf } from 'lucide-react';
@@ -10,24 +9,12 @@ function App() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
-      setUser(currentUser);
-      setLoading(false);
-    });
-
-    return () => unsubscribe();
+    // Simulate initial loading
+    setTimeout(() => setLoading(false), 500);
   }, []);
 
-  const handleLogout = async () => {
-    try {
-      if (!import.meta.env.VITE_FIREBASE_API_KEY || import.meta.env.VITE_FIREBASE_API_KEY === 'dummy_key') {
-        setUser(null);
-        return;
-      }
-      await signOut(auth);
-    } catch (err) {
-      console.error('Logout failed', err);
-    }
+  const handleLogout = () => {
+    setUser(null);
   };
 
   if (loading) {
