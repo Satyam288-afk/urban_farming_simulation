@@ -26,14 +26,14 @@ const Auth = ({ onAuthSuccess }) => {
     try {
       setTimeout(() => {
         if (isLogin) {
-          if (email === 'admin@gmail.com' && password === 'admin123') {
+          if (email === 'a8136006@gmail.com' && password === 'aaaa') {
             onAuthSuccess({ 
               displayName: 'Admin Farmer',
               email: email,
               uid: 'admin-user-123'
             });
           } else {
-            setError('Invalid credentials. Please use admin@gmail.com and admin123');
+            setError('Invalid credentials. Please use a8136006@gmail.com and aaaa');
           }
         } else {
           onAuthSuccess({ 
