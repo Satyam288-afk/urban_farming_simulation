@@ -114,7 +114,8 @@ const Dashboard = ({ user, onLogout }) => {
   useEffect(() => {
     const fetchAllCrops = async () => {
       try {
-        const response = await axios.get('http://localhost:5001/api/crops');
+        const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5001';
+        const response = await axios.get(`${API_URL}/api/crops`);
         setAllCrops(response.data.crops);
       } catch (err) {
         console.error('Failed to fetch all crops', err);
@@ -127,7 +128,8 @@ const Dashboard = ({ user, onLogout }) => {
     if (weather) {
       const fetchRecommendations = async () => {
         try {
-          const response = await axios.post('http://localhost:5001/api/recommendations', {
+          const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5001';
+          const response = await axios.post(`${API_URL}/api/recommendations`, {
             temperature: weather.temp,
             humidity: weather.humidity,
             spaceType: farmerProfile.spaceType,
